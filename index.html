@@ -11,7 +11,7 @@
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #09111f; font-family: 'Inter', sans-serif;
+      overflow: hidden; background: #090e1a; font-family: 'Inter', sans-serif;
       touch-action: none;
     }
     #canvas-container { position: fixed; inset: 0; z-index: 0; }
@@ -20,15 +20,15 @@
       background: rgba(15, 23, 42, 0.8);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    @keyframes toastAnim {
+    @keyframes toastInOut {
       0% { opacity: 0; transform: translateY(-10px) scale(0.96); }
-      10% { opacity: 1; transform: translateY(0) scale(1); }
-      88% { opacity: 1; transform: translateY(0) scale(1); }
+      12% { opacity: 1; transform: translateY(0) scale(1); }
+      84% { opacity: 1; transform: translateY(0) scale(1); }
       100% { opacity: 0; transform: translateY(-8px) scale(0.96); }
     }
-    .toast-anim { animation: toastAnim 3.6s ease forwards; }
+    .toast-anim { animation: toastInOut 3.6s ease forwards; }
     input[type="range"] { accent-color: #10b981; }
   </style>
 </head>
@@ -37,14 +37,14 @@
   <!-- 3D WebGL-behållare -->
   <div id="canvas-container"></div>
 
-  <!-- Övre HUD: Poäng, Break, Målboll & Tur -->
+  <!-- Övre HUD: Poäng, Målboll & Tur -->
   <div class="fixed top-2 left-2 right-2 z-20 pointer-events-none flex flex-col items-center gap-2">
     <div class="glass pointer-events-auto rounded-2xl px-3 py-2 sm:px-5 sm:py-2.5 shadow-2xl flex items-center gap-3 sm:gap-6 max-w-full">
       <!-- Spelare -->
       <div id="player-card" class="flex items-center gap-2 px-2.5 py-1 rounded-xl border border-emerald-400/60 bg-emerald-500/15 transition">
-        <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow"></div>
+        <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
         <div class="leading-tight">
-          <div class="text-[10px] sm:text-xs font-bold tracking-wider text-emerald-300 uppercase">SPELARE</div>
+          <div class="text-[10px] sm:text-xs font-bold tracking-wider text-emerald-300 uppercase">DU</div>
           <div id="score-player" class="text-lg sm:text-2xl font-extrabold tabular-nums">0</div>
         </div>
       </div>
@@ -53,7 +53,7 @@
       <div class="flex flex-col items-center text-center min-w-[125px] sm:min-w-[165px]">
         <div id="turn-badge" class="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-amber-300">DIN TUR</div>
         <div class="flex items-center justify-center gap-1.5 mt-0.5">
-          <span id="target-color-dot" class="w-3.5 h-3.5 rounded-full border border-white/50 shadow-inner inline-block" style="background:#dc2626"></span>
+          <span id="target-color-dot" class="w-3.5 h-3.5 rounded-full border border-white/40 shadow-inner inline-block" style="background:#dc2626"></span>
           <span id="target-label" class="text-xs sm:text-sm font-extrabold tracking-wide text-white">RÖD BOLL</span>
         </div>
         <div class="text-[10px] text-slate-300 mt-0.5">
@@ -67,7 +67,7 @@
           <div class="text-[10px] sm:text-xs font-bold tracking-wider text-sky-300 uppercase">AI</div>
           <div id="score-ai" class="text-lg sm:text-2xl font-extrabold tabular-nums">0</div>
         </div>
-        <div class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow"></div>
+        <div class="w-2.5 h-2.5 rounded-full bg-sky-400"></div>
       </div>
     </div>
 
@@ -76,11 +76,26 @@
       Klicka / tryck i D-zonen för att placera vit köboll
     </div>
 
-    <!-- Toast-meddelanden för status & fouls -->
+    <!-- Status- & Foul-banner -->
     <div id="toast-container" class="flex flex-col items-center gap-1 min-h-[34px]"></div>
   </div>
 
-  <!-- AI-svårighetsgrad (Desktop vänster) -->
+  <!-- Kameralägen & Inställningar uppe till höger (desktop) -->
+  <div class="fixed top-2 right-2 z-30 hidden md:flex items-center gap-1.5">
+    <div class="glass rounded-xl p-1 flex items-center gap-1">
+      <button onclick="setCameraMode('player')" id="cam-player" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition" title="Kortkommando: C">Sikte (Kö)</button>
+      <button onclick="setCameraMode('free')" id="cam-free" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition" title="Dra för att gå runt 360°, scrolla för zoom (C)">Fri kamera</button>
+      <button onclick="setCameraMode('top')" id="cam-top" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition" title="Fågelperspektiv (C)">Översikt</button>
+    </div>
+    <div class="glass rounded-xl p-1 flex items-center gap-0.5">
+      <button onclick="zoomCamera(-0.45)" class="w-7 h-7 rounded-lg text-xs font-bold text-slate-200 hover:bg-white/10 transition" title="Zooma in">+</button>
+      <button onclick="zoomCamera(0.45)" class="w-7 h-7 rounded-lg text-xs font-bold text-slate-200 hover:bg-white/10 transition" title="Zooma ut">−</button>
+    </div>
+    <button onclick="toggleGuide()" id="btn-guide" class="glass px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/10 transition">Sikte: PÅ</button>
+    <button onclick="setupNewGame()" class="glass px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 hover:bg-white/10 transition">Nytt parti</button>
+  </div>
+
+  <!-- AI-svårighetsgrad uppe till vänster (desktop) -->
   <div class="fixed top-2 left-2 z-30 hidden md:flex items-center gap-1.5 glass rounded-xl p-1.5">
     <span class="text-[11px] font-semibold text-slate-300 pl-1">AI:</span>
     <select id="ai-difficulty" onchange="state.aiDifficulty = this.value" class="bg-slate-800/90 text-xs font-semibold text-white rounded-lg px-2 py-1 border border-white/15 outline-none cursor-pointer">
@@ -90,37 +105,28 @@
     </select>
   </div>
 
-  <!-- Kameralägen & knappar (Desktop höger) -->
-  <div class="fixed top-2 right-2 z-30 hidden md:flex items-center gap-1.5">
-    <div class="glass rounded-xl p-1 flex items-center gap-1">
-      <button onclick="setCameraMode('player')" id="cam-player" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">Bakom köboll</button>
-      <button onclick="setCameraMode('top')" id="cam-top" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition">Översikt</button>
-      <button onclick="setCameraMode('dynamic')" id="cam-dynamic" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition">Dynamisk</button>
-    </div>
-    <button onclick="toggleGuide()" id="btn-guide" class="glass px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/10 transition">Laser: PÅ</button>
-    <button onclick="setupNewGame()" class="glass px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 hover:bg-white/10 transition">Nytt parti</button>
-  </div>
-
   <!-- Nedre Kontrollpanel -->
   <div class="fixed bottom-2 left-2 right-2 z-20 flex flex-col items-center gap-2 pointer-events-none">
-    <!-- Snabbknappar mobil -->
+    <!-- Mobil snabbknappar -->
     <div class="flex md:hidden items-center gap-1.5 pointer-events-auto flex-wrap justify-center">
-      <button onclick="setCameraMode('player')" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">Köboll</button>
-      <button onclick="setCameraMode('top')" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">Översikt</button>
-      <button onclick="setCameraMode('dynamic')" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">Dynamisk</button>
-      <button onclick="toggleGuide()" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-300">Laser</button>
-      <button onclick="setupNewGame()" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-amber-300">Nytt</button>
-      <select onchange="state.aiDifficulty = this.value" class="glass px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/90 text-white outline-none">
+      <button onclick="setCameraMode('player')" id="cam-player-mob" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600/80 text-white">Sikte</button>
+      <button onclick="setCameraMode('free')" id="cam-free-mob" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-200">Gå runt</button>
+      <button onclick="setCameraMode('top')" id="cam-top-mob" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-200">Översikt</button>
+      <button onclick="zoomCamera(-0.45)" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-bold">+</button>
+      <button onclick="zoomCamera(0.45)" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-bold">−</button>
+      <button onclick="toggleGuide()" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-300">Sikte</button>
+      <select onchange="state.aiDifficulty = this.value" class="glass px-2 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-slate-900/90 outline-none">
         <option value="easy">AI: Lätt</option>
         <option value="medium" selected>AI: Medel</option>
         <option value="hard">AI: Svår</option>
       </select>
+      <button onclick="setupNewGame()" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-amber-300">Nytt</button>
     </div>
 
     <div class="glass pointer-events-auto rounded-2xl p-2.5 sm:px-4 sm:py-3 shadow-2xl flex flex-wrap items-center justify-center gap-3 sm:gap-5 max-w-full">
-      <!-- Spinnkontroll -->
+      <!-- Spinnkontroll (Mini-köboll) -->
       <div class="flex items-center gap-2">
-        <div id="spin-pad" class="relative w-12 h-12 rounded-full bg-slate-100 border-2 border-slate-400 shadow-inner cursor-crosshair overflow-hidden" title="Klicka/dra för spinn (topp/back/sida)">
+        <div id="spin-pad" class="relative w-12 h-12 rounded-full bg-slate-100 border-2 border-slate-400 shadow-inner cursor-crosshair overflow-hidden" title="Klicka/dra för spinn (skruv)">
           <div class="absolute inset-x-0 top-1/2 h-px bg-slate-300"></div>
           <div class="absolute inset-y-0 left-1/2 w-px bg-slate-300"></div>
           <div id="spin-dot" class="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-red-600 border border-white shadow" style="left:50%; top:50%;"></div>
@@ -131,7 +137,7 @@
         </div>
       </div>
 
-      <!-- Stötkraft -->
+      <!-- Kraftreglage -->
       <div class="flex flex-col w-36 sm:w-48">
         <div class="flex justify-between text-[11px] font-semibold mb-1">
           <span class="text-slate-300">Stötkraft</span>
@@ -142,8 +148,8 @@
 
       <!-- Finjustera sikte -->
       <div class="flex items-center gap-1">
-        <button id="btn-aim-left" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 font-bold text-sm active:scale-95" title="Sikta vänster (A / ←)">◀</button>
-        <button id="btn-aim-right" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 font-bold text-sm active:scale-95" title="Sikta höger (D / →)">▶</button>
+        <button id="btn-aim-left" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 font-bold text-sm" title="Sikta vänster (A / ←)">◀</button>
+        <button id="btn-aim-right" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 font-bold text-sm" title="Sikta höger (D / →)">▶</button>
       </div>
 
       <!-- Stötknapp -->
@@ -167,27 +173,27 @@
   <script>
     (() => {
       // ============================================================
-      // 1. KONSTANTER & FULLSKALEPROPORTIONER (METER)
+      // 1. KONSTANTER & BORDSPROPORTIONER (3.569m x 1.778m)
       // ============================================================
-      const TABLE_W = 1.778;           // Bredd mellan vallar
-      const TABLE_L = 3.569;           // Längd mellan vallar
+      const TABLE_W = 1.778;
+      const TABLE_L = 3.569;
       const HALF_W = TABLE_W / 2;
       const HALF_L = TABLE_L / 2;
       const BALL_RADIUS = 0.02625;     // 52.5 mm diameter
       const POCKET_RADIUS = 0.056;
       const BAULK_Z = -HALF_L + 0.737; // Balklinje
-      const D_RADIUS = 0.292;          // D-halvcirkelns radie
+      const D_RADIUS = 0.292;          // D-halvcirkel radie
 
-      // Fysikkonstanter
-      const SUBSTEPS = 8;
+      // Fysikparametrar (sub-steppad för att förhindra tunneling)
+      const SUBSTEPS = 10;
       const ROLLING_FRICTION = 0.42;
-      const SPIN_DECAY = 0.965;
+      const SPIN_DECAY = 0.96;
       const RESTITUTION_BALL = 0.94;
       const RESTITUTION_CUSHION = 0.80;
-      const MAX_SHOT_SPEED = 4.95;
+      const MAX_SHOT_SPEED = 4.9;
       const STOP_SPEED = 0.015;
 
-      // Färgade bollar och deras officiella prickar
+      // Officiella färgade bollar & prickar
       const COLOR_ORDER = ['yellow', 'green', 'brown', 'blue', 'pink', 'black'];
       const COLOR_DEFS = {
         yellow: { name: 'GUL',   value: 2, hex: 0xfacc15, css: '#facc15', spot: { x:  D_RADIUS, z: BAULK_Z } },
@@ -198,14 +204,14 @@
         black:  { name: 'SVART', value: 7, hex: 0x111827, css: '#111827', spot: { x: 0,         z: HALF_L - 0.324 } }
       };
 
-      // 6 fickor (4 hörn, 2 mitt)
+      // 6 fickor
       const POCKETS = [
-        { x: -HALF_W, z: -HALF_L, r: POCKET_RADIUS * 1.15 },
-        { x:  HALF_W, z: -HALF_L, r: POCKET_RADIUS * 1.15 },
-        { x: -HALF_W - 0.016, z: 0, r: POCKET_RADIUS * 1.08 },
-        { x:  HALF_W + 0.016, z: 0, r: POCKET_RADIUS * 1.08 },
-        { x: -HALF_W, z:  HALF_L, r: POCKET_RADIUS * 1.15 },
-        { x:  HALF_W, z:  HALF_L, r: POCKET_RADIUS * 1.15 }
+        { x: -HALF_W, z: -HALF_L, r: POCKET_RADIUS * 1.16 },
+        { x:  HALF_W, z: -HALF_L, r: POCKET_RADIUS * 1.16 },
+        { x: -HALF_W - 0.014, z: 0, r: POCKET_RADIUS * 1.08 },
+        { x:  HALF_W + 0.014, z: 0, r: POCKET_RADIUS * 1.08 },
+        { x: -HALF_W, z:  HALF_L, r: POCKET_RADIUS * 1.16 },
+        { x:  HALF_W, z:  HALF_L, r: POCKET_RADIUS * 1.16 }
       ];
 
       // ============================================================
@@ -226,12 +232,12 @@
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(190 + power * 120, t);
-          osc.frequency.exponentialRampToValueAtTime(58, t + 0.07);
-          gain.gain.setValueAtTime(0.30 * Math.max(0.25, power), t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          osc.frequency.setValueAtTime(190 + power * 110, t);
+          osc.frequency.exponentialRampToValueAtTime(58, t + 0.075);
+          gain.gain.setValueAtTime(0.28 * Math.max(0.25, power), t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
           osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(t); osc.stop(t + 0.085);
+          osc.start(t); osc.stop(t + 0.09);
         } catch (_) {}
       }
       function playBallClack(speed) {
@@ -242,8 +248,8 @@
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(1950 + Math.random() * 260, t);
-          osc.frequency.exponentialRampToValueAtTime(500, t + 0.035);
+          osc.frequency.setValueAtTime(1950 + Math.random() * 250, t);
+          osc.frequency.exponentialRampToValueAtTime(520, t + 0.035);
           gain.gain.setValueAtTime(vol, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
           osc.connect(gain); gain.connect(audioCtx.destination);
@@ -258,7 +264,7 @@
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(112, t);
+          osc.frequency.setValueAtTime(115, t);
           osc.frequency.exponentialRampToValueAtTime(42, t + 0.09);
           gain.gain.setValueAtTime(vol, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
@@ -273,8 +279,8 @@
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(175, t);
-          osc.frequency.exponentialRampToValueAtTime(50, t + 0.19);
+          osc.frequency.setValueAtTime(185, t);
+          osc.frequency.exponentialRampToValueAtTime(52, t + 0.19);
           gain.gain.setValueAtTime(0.24, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
           osc.connect(gain); gain.connect(audioCtx.destination);
@@ -287,8 +293,8 @@
       // ============================================================
       const container = document.getElementById('canvas-container');
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x09111f);
-      scene.fog = new THREE.Fog(0x09111f, 7, 15);
+      scene.background = new THREE.Color(0x090e1a);
+      scene.fog = new THREE.Fog(0x090e1a, 7, 15);
 
       const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 50);
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -298,7 +304,6 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
 
-      // Belysning
       scene.add(new THREE.AmbientLight(0xffffff, 0.5));
       const keyLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
       keyLight.position.set(0.6, 3.8, 0.8);
@@ -307,14 +312,14 @@
       keyLight.shadow.mapSize.height = 1024;
       scene.add(keyLight);
 
-      [-1.0, 0, 1.0].forEach(z => {
-        const pl = new THREE.PointLight(0xfff7ed, 0.55, 6);
+      [-1.1, 0, 1.1].forEach(z => {
+        const pl = new THREE.PointLight(0xfff7ed, 0.5, 6);
         pl.position.set(0, 1.85, z);
         scene.add(pl);
       });
 
       // ============================================================
-      // 4. BYGG SNOOKERBORDET
+      // 4. BYGG SNOOKERBORDET (DUK, MARKERINGAR, VALLAR, FICKOR)
       // ============================================================
       const clothMat = new THREE.MeshStandardMaterial({ color: 0x0f6b3a, roughness: 0.88, metalness: 0.02 });
       const bed = new THREE.Mesh(new THREE.BoxGeometry(TABLE_W, 0.08, TABLE_L), clothMat);
@@ -322,15 +327,13 @@
       bed.receiveShadow = true;
       scene.add(bed);
 
-      // Balklinje & D-halvcirkel
+      // Balklinje och D-halvcirkel
       const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 });
-      scene.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(-HALF_W, 0.002, BAULK_Z),
-          new THREE.Vector3( HALF_W, 0.002, BAULK_Z)
-        ]),
-        lineMat
-      ));
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-HALF_W, 0.002, BAULK_Z),
+        new THREE.Vector3( HALF_W, 0.002, BAULK_Z)
+      ]), lineMat));
+
       const dPts = [];
       for (let i = 0; i <= 32; i++) {
         const a = Math.PI + (i / 32) * Math.PI;
@@ -340,7 +343,7 @@
 
       // Prickar för färgade bollar
       const spotGeo = new THREE.CircleGeometry(0.009, 16);
-      const spotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.58 });
+      const spotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 });
       Object.values(COLOR_DEFS).forEach(def => {
         const s = new THREE.Mesh(spotGeo, spotMat);
         s.rotation.x = -Math.PI / 2;
@@ -364,7 +367,7 @@
       const rightRail = leftRail.clone(); rightRail.position.x = HALF_W + railT / 2;
       scene.add(topRail, botRail, leftRail, rightRail);
 
-      // Vallar
+      // Inre gröna vallar
       const cushT = 0.025;
       const cTop = new THREE.Mesh(new THREE.BoxGeometry(TABLE_W - 0.14, railH * 0.7, cushT), cushionMat);
       cTop.position.set(0, railH * 0.35, HALF_L - cushT / 2);
@@ -389,7 +392,7 @@
         scene.add(rim);
       });
 
-      // 3D-Kö
+      // Dynamisk 3D-kö
       const cueGroup = new THREE.Group();
       const cueShaft = new THREE.Mesh(
         new THREE.CylinderGeometry(0.006, 0.014, 1.45, 16),
@@ -407,17 +410,22 @@
       cueGroup.add(cueButt);
       scene.add(cueGroup);
 
-      // Sikthjälplinje (laser) & Ghost-ball indikator
-      const guideLineMat = new THREE.LineDashedMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, dashSize: 0.04, gapSize: 0.03 });
+      // Sikthjälplinje (lasersikte + ghost ball + riktningslinje)
+      const guideLineMat = new THREE.LineDashedMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, dashSize: 0.04, gapSize: 0.025 });
       const guideLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), guideLineMat);
       scene.add(guideLine);
 
       const ghostMesh = new THREE.Mesh(
         new THREE.SphereGeometry(BALL_RADIUS * 0.96, 20, 20),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, wireframe: true })
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, wireframe: true })
       );
       ghostMesh.visible = false;
       scene.add(ghostMesh);
+
+      const targetGuideMat = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 });
+      const targetGuideLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), targetGuideMat);
+      targetGuideLine.visible = false;
+      scene.add(targetGuideLine);
 
       const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
       const raycaster = new THREE.Raycaster();
@@ -438,19 +446,20 @@
         targetType: 'RED',        // 'RED' | 'ANY_COLOR' | 'COLOR_ORDER'
         nextColorIndex: 0,        // 0=yellow .. 5=black
         turnShotData: {
-          firstBallHit: null,     // Registreras strikt EN gång per stöt
-          pottedThisShot: [],     // Alla sänkta bollar under stöten
-          cuePotted: false        // Om vit köboll sänkts
+          firstBallHit: null,     // Registreras STRIKT EN GÅNG per stöt
+          pottedThisShot: [],     // Alla bollar som sänkts under denna stöt
+          cuePotted: false
         },
         aimAngle: 0,
         power: 0.65,
         spinX: 0,
         spinY: 0,
         showGuide: true,
-        cameraMode: 'player',     // 'player' | 'top' | 'dynamic'
-        aiDifficulty: 'medium',
+        cameraMode: 'player',     // 'player' | 'top' | 'free'
+        aiDifficulty: 'medium',   // 'easy' | 'medium' | 'hard'
+        playerCamDist: 1.45,      // Zoom-avstånd i Sikte (Kö)-läget
         freeYaw: 0,
-        freePitch: 0.65,
+        freePitch: 0.68,
         freeDist: 4.1,
         cuePullback: 0,
         shotAnimProgress: 0,
@@ -501,12 +510,10 @@
         clearBalls();
         cueBall = spawnBall('cue', 'cue', 'white', 0, 0xf8fafc, -0.06, BAULK_Z - 0.12);
 
-        // 6 färgade bollar på sina officiella prickar
         Object.entries(COLOR_DEFS).forEach(([key, def]) => {
           spawnBall(key, 'color', key, def.value, def.hex, def.spot.x, def.spot.z);
         });
 
-        // 15 röda i tät triangel bakom rosa bollen
         const apexZ = COLOR_DEFS.pink.spot.z + BALL_RADIUS * 2.15;
         const rowGap = BALL_RADIUS * Math.sqrt(3) * 1.035;
         const colGap = BALL_RADIUS * 2.04;
@@ -565,44 +572,41 @@
         return false;
       }
 
-      function isSpotClear(x, z, ignoreBall) {
-        for (const b of balls) {
-          if (b === ignoreBall || b.potted) continue;
-          if (Math.hypot(b.x - x, b.z - z) < BALL_RADIUS * 2.05) return false;
-        }
-        return true;
+      function isSpotOccupied(x, z, ignoreBall) {
+        const minDist = BALL_RADIUS * 2.02;
+        return balls.some(b => !b.potted && b !== ignoreBall && Math.hypot(b.x - x, b.z - z) < minDist);
       }
 
-      // Lägger tillbaka färgad boll på sin prick, eller högsta lediga prick
       function respotColorBall(ball) {
-        const def = COLOR_DEFS[ball.colorName];
-        if (!def) return;
-        const candidates = [
-          def.spot,
-          COLOR_DEFS.black.spot,
-          COLOR_DEFS.pink.spot,
-          COLOR_DEFS.blue.spot,
-          COLOR_DEFS.brown.spot,
-          COLOR_DEFS.green.spot,
-          COLOR_DEFS.yellow.spot
-        ];
-        let chosen = candidates.find(s => isSpotClear(s.x, s.z, ball));
-        if (!chosen) {
-          // Fallback: precis bakom egen prick mot toppvallen
-          chosen = { x: def.spot.x, z: def.spot.z };
-          while (!isSpotClear(chosen.x, chosen.z, ball) && chosen.z < HALF_L - BALL_RADIUS * 2) {
-            chosen.z += BALL_RADIUS * 2.1;
+        const own = COLOR_DEFS[ball.colorName].spot;
+        let targetSpot = null;
+        if (!isSpotOccupied(own.x, own.z, ball)) {
+          targetSpot = own;
+        } else {
+          // Högsta lediga prick (svart -> rosa -> blå -> brun -> grön -> gul)
+          const prio = ['black', 'pink', 'blue', 'brown', 'green', 'yellow'];
+          for (const key of prio) {
+            const s = COLOR_DEFS[key].spot;
+            if (!isSpotOccupied(s.x, s.z, ball)) { targetSpot = s; break; }
+          }
+          // Fallback: precis bakom sin egen prick
+          if (!targetSpot) {
+            for (let dz = BALL_RADIUS * 2.1; dz < 0.6; dz += BALL_RADIUS * 0.5) {
+              if (!isSpotOccupied(own.x, Math.min(HALF_L - BALL_RADIUS * 1.5, own.z + dz), ball)) {
+                targetSpot = { x: own.x, z: Math.min(HALF_L - BALL_RADIUS * 1.5, own.z + dz) };
+                break;
+              }
+            }
           }
         }
         ball.potted = false;
         ball.falling = false;
-        ball.vx = 0;
-        ball.vz = 0;
-        ball.x = chosen.x;
-        ball.z = chosen.z;
+        ball.vx = 0; ball.vz = 0;
+        ball.x = targetSpot ? targetSpot.x : own.x;
+        ball.z = targetSpot ? targetSpot.z : own.z;
         ball.y = BALL_RADIUS;
         ball.mesh.visible = true;
-        ball.mesh.position.set(ball.x, ball.y, ball.z);
+        ball.mesh.position.set(ball.x, BALL_RADIUS, ball.z);
       }
 
       function updateHUD() {
@@ -613,17 +617,17 @@
 
         const pCard = document.getElementById('player-card');
         const aCard = document.getElementById('ai-card');
-        const tBadge = document.getElementById('turn-badge');
+        const badge = document.getElementById('turn-badge');
         if (state.turn === 'player') {
           pCard.className = 'flex items-center gap-2 px-2.5 py-1 rounded-xl border border-emerald-400/60 bg-emerald-500/15 transition';
-          aCard.className = 'flex items-center gap-2 px-2.5 py-1 rounded-xl border border-transparent transition';
-          tBadge.textContent = 'DIN TUR';
-          tBadge.className = 'text-[10px] sm:text-xs font-bold tracking-widest uppercase text-emerald-300';
+          aCard.className = 'flex items-center gap-2 px-2.5 py-1 rounded-xl border border-transparent transition opacity-70';
+          badge.textContent = 'DIN TUR';
+          badge.className = 'text-[10px] sm:text-xs font-bold tracking-widest uppercase text-emerald-300';
         } else {
           aCard.className = 'flex items-center gap-2 px-2.5 py-1 rounded-xl border border-sky-400/60 bg-sky-500/15 transition';
-          pCard.className = 'flex items-center gap-2 px-2.5 py-1 rounded-xl border border-transparent transition';
-          tBadge.textContent = 'AI SPELAR';
-          tBadge.className = 'text-[10px] sm:text-xs font-bold tracking-widest uppercase text-sky-300';
+          pCard.className = 'flex items-center gap-2 px-2.5 py-1 rounded-xl border border-transparent transition opacity-70';
+          badge.textContent = 'AI TÄNKER...';
+          badge.className = 'text-[10px] sm:text-xs font-bold tracking-widest uppercase text-sky-300';
         }
 
         const tLabel = document.getElementById('target-label');
@@ -645,35 +649,35 @@
           }
         }
 
-        const canShoot = state.turn === 'player' && state.phase === 'aiming';
-        document.getElementById('btn-shoot').disabled = !canShoot;
+        document.getElementById('btn-shoot').disabled = !(state.turn === 'player' && state.phase === 'aiming');
       }
 
       // ============================================================
-      // 7. FYSIKSIMULERING (SUB-STEPPING, SPINN, VALLAR, FICKOR)
+      // 7. FYSIKMOTOR (SUB-STEPPAD, ELASTISK, INGEN TUNNELING)
       // ============================================================
       function stepPhysics(dt) {
         const subDt = dt / SUBSTEPS;
-        let anyMoving = false;
-
         for (let s = 0; s < SUBSTEPS; s++) {
-          // 1. Rörelse & friktion
+          // 1. Rörelse & rullfriktion
           for (const b of balls) {
             if (b.potted) continue;
             b.x += b.vx * subDt;
             b.z += b.vz * subDt;
 
             const speed = Math.hypot(b.vx, b.vz);
-            if (speed > 0.0001) {
-              const decel = ROLLING_FRICTION * subDt;
-              const newSpeed = Math.max(0, speed - decel);
-              const scale = newSpeed / speed;
-              b.vx *= scale;
-              b.vz *= scale;
-              b.spinX *= SPIN_DECAY;
-              b.spinY *= SPIN_DECAY;
+            if (speed > 0) {
+              const drop = ROLLING_FRICTION * subDt;
+              const newSpeed = Math.max(0, speed - drop);
+              const ratio = newSpeed / speed;
+              b.vx *= ratio;
+              b.vz *= ratio;
 
-              // Rotation för visuell realism
+              // Applicera enkel spinn-effekt
+              if (b.type === 'cue' && (Math.abs(b.spinY) > 0.01)) {
+                b.spinY *= Math.pow(SPIN_DECAY, subDt * 60);
+              }
+
+              // Rulla mesh visuellt
               b.mesh.rotation.x += (b.vz * subDt) / BALL_RADIUS;
               b.mesh.rotation.z -= (b.vx * subDt) / BALL_RADIUS;
             }
@@ -686,6 +690,7 @@
               if (Math.hypot(b.x - p.x, b.z - p.z) < p.r * 0.92) {
                 b.potted = true;
                 b.falling = true;
+                b.vx = 0; b.vz = 0;
                 state.turnShotData.pottedThisShot.push(b);
                 if (b.type === 'cue') state.turnShotData.cuePotted = true;
                 playPocketSound();
@@ -697,34 +702,28 @@
           // 3. Vallstuds
           for (const b of balls) {
             if (b.potted) continue;
-            const nearPocket = POCKETS.some(p => Math.hypot(b.x - p.x, b.z - p.z) < p.r * 1.15);
-            if (nearPocket) continue;
-
-            if (b.x - BALL_RADIUS < -HALF_W) {
+            const nearMidPocket = Math.abs(b.z) < POCKET_RADIUS * 1.15;
+            if (b.x - BALL_RADIUS < -HALF_W && !nearMidPocket) {
               b.x = -HALF_W + BALL_RADIUS;
               b.vx = Math.abs(b.vx) * RESTITUTION_CUSHION;
-              b.vz += b.spinX * 0.12;
               playCushionThud(Math.abs(b.vx));
-            } else if (b.x + BALL_RADIUS > HALF_W) {
+            } else if (b.x + BALL_RADIUS > HALF_W && !nearMidPocket) {
               b.x = HALF_W - BALL_RADIUS;
               b.vx = -Math.abs(b.vx) * RESTITUTION_CUSHION;
-              b.vz -= b.spinX * 0.12;
               playCushionThud(Math.abs(b.vx));
             }
             if (b.z - BALL_RADIUS < -HALF_L) {
               b.z = -HALF_L + BALL_RADIUS;
               b.vz = Math.abs(b.vz) * RESTITUTION_CUSHION;
-              b.vx -= b.spinX * 0.12;
               playCushionThud(Math.abs(b.vz));
             } else if (b.z + BALL_RADIUS > HALF_L) {
               b.z = HALF_L - BALL_RADIUS;
               b.vz = -Math.abs(b.vz) * RESTITUTION_CUSHION;
-              b.vx += b.spinX * 0.12;
               playCushionThud(Math.abs(b.vz));
             }
           }
 
-          // 4. Boll-mot-boll kollisioner
+          // 4. Boll-boll kollisioner
           for (let i = 0; i < balls.length; i++) {
             const a = balls[i];
             if (a.potted) continue;
@@ -745,24 +744,29 @@
                 const rvx = b.vx - a.vx;
                 const rvz = b.vz - a.vz;
                 const velAlongNormal = rvx * nx + rvz * nz;
-                if (velAlongNormal < 0) {
-                  const imp = -(1 + RESTITUTION_BALL) * velAlongNormal * 0.5;
-                  a.vx -= imp * nx; a.vz -= imp * nz;
-                  b.vx += imp * nx; b.vz += imp * nz;
 
-                  // STRIKT: registrera första träffade boll av vit köboll EN gång per stöt
+                if (velAlongNormal < 0) {
+                  const jImpulse = -(1 + RESTITUTION_BALL) * velAlongNormal * 0.5;
+                  a.vx -= jImpulse * nx; a.vz -= jImpulse * nz;
+                  b.vx += jImpulse * nx; b.vz += jImpulse * nz;
+
+                  // Spåra första träffade boll STRIKT EN GÅNG per stöt
                   if (state.turnShotData.firstBallHit === null) {
-                    if (a.type === 'cue' && b.type !== 'cue') {
-                      state.turnShotData.firstBallHit = b;
-                      // Topp-/backspinn-effekt på köbollen
-                      a.vx += nx * a.spinY * 0.48;
-                      a.vz += nz * a.spinY * 0.48;
-                    } else if (b.type === 'cue' && a.type !== 'cue') {
-                      state.turnShotData.firstBallHit = a;
-                      b.vx -= nx * b.spinY * 0.48;
-                      b.vz -= nz * b.spinY * 0.48;
-                    }
+                    if (a.type === 'cue' && b.type !== 'cue') state.turnShotData.firstBallHit = b;
+                    else if (b.type === 'cue' && a.type !== 'cue') state.turnShotData.firstBallHit = a;
                   }
+
+                  // Toppspin/Backspin på köbollen vid första kontakten
+                  if (a.type === 'cue' && Math.abs(a.spinY) > 0.05) {
+                    const boost = a.spinY * 0.65;
+                    a.vx += nx * boost; a.vz += nz * boost;
+                    a.spinY = 0;
+                  } else if (b.type === 'cue' && Math.abs(b.spinY) > 0.05) {
+                    const boost = b.spinY * 0.65;
+                    b.vx -= nx * boost; b.vz -= nz * boost;
+                    b.spinY = 0;
+                  }
+
                   playBallClack(Math.abs(velAlongNormal));
                 }
               }
@@ -770,22 +774,21 @@
           }
         }
 
-        // Uppdatera 3D-meshpositioner & fallanimation
+        // Synka 3D-meshes & animation av fallande bollar
+        let anyMoving = false;
         for (const b of balls) {
-          if (b.potted) {
-            if (b.falling) {
-              b.y -= dt * 1.15;
-              b.mesh.position.set(b.x, b.y, b.z);
-              if (b.y < -0.22) {
-                b.falling = false;
-                b.mesh.visible = false;
-              } else {
-                anyMoving = true;
-              }
+          if (b.falling) {
+            b.y -= dt * 0.55;
+            b.mesh.position.set(b.x, b.y, b.z);
+            if (b.y < -0.14) {
+              b.falling = false;
+              b.mesh.visible = false;
+            } else {
+              anyMoving = true;
             }
-          } else {
-            const sp = Math.hypot(b.vx, b.vz);
-            if (sp < STOP_SPEED) { b.vx = 0; b.vz = 0; }
+          } else if (!b.potted) {
+            const speed = Math.hypot(b.vx, b.vz);
+            if (speed < STOP_SPEED) { b.vx = 0; b.vz = 0; }
             else { anyMoving = true; }
             b.mesh.position.set(b.x, BALL_RADIUS, b.z);
           }
@@ -794,7 +797,7 @@
       }
 
       // ============================================================
-      // 8. STRIKT WPBSA-REGELUTVÄRDERING EFTER VARJE STÖT
+      // 8. STRIKT WPBSA-REGELMOTOR (UTVÄRDERING AV STÖT)
       // ============================================================
       function resolveShot() {
         const current = state.turn;
@@ -804,70 +807,71 @@
         const cuePotted = state.turnShotData.cuePotted;
         const pottedNonCue = pottedAll.filter(b => b.type !== 'cue');
         const expectedColor = getExpectedColorName();
-        const expectedVal = expectedColor ? COLOR_DEFS[expectedColor].value : 4;
-        const maxPottedVal = pottedNonCue.reduce((m, b) => Math.max(m, b.value), 0);
+        const expectedColorVal = expectedColor ? COLOR_DEFS[expectedColor].value : 4;
+        const valueOfBallOn = state.targetType === 'COLOR_ORDER' ? expectedColorVal : 4;
+        const maxValueOfPotted = pottedNonCue.reduce((m, b) => Math.max(m, b.value), 0);
 
         let foul = false;
         let foulPoints = 4;
         let foulReason = '';
 
-        // 1. Ingen boll träffad (miss)
+        // a) Ingen boll träffad
         if (firstHit === null) {
           foul = true;
-          foulPoints = state.targetType === 'COLOR_ORDER' ? Math.max(4, expectedVal) : 4;
+          foulPoints = Math.min(7, Math.max(4, valueOfBallOn));
           foulReason = 'Ingen boll träffad';
         }
-        // 2. Vit köboll i fickan (in-off)
+        // b) Vit köboll i hål (scratch)
         else if (cuePotted) {
           foul = true;
-          foulPoints = Math.max(4, firstHit.value, maxPottedVal);
-          if (state.targetType === 'COLOR_ORDER') foulPoints = Math.max(foulPoints, expectedVal);
-          foulReason = 'Vit köboll sänktes';
+          foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
+          foulReason = 'Vit köboll sänkt';
         }
-        // 3. Fel boll träffad först
+        // c) Fel boll träffad först
         else if (state.targetType === 'RED' && firstHit.type !== 'red') {
           foul = true;
-          foulPoints = Math.max(4, firstHit.value, maxPottedVal);
-          foulReason = `Träffade ${getBallDisplayName(firstHit)} först när målet var röd`;
+          foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
+          foulReason = `Fel boll träffad först (${getBallDisplayName(firstHit)} istället för röd)`;
         } else if (state.targetType === 'ANY_COLOR' && firstHit.type === 'red') {
           foul = true;
-          foulPoints = Math.max(4, maxPottedVal);
-          foulReason = 'Träffade röd först när målet var valfri färgad boll';
+          foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
+          foulReason = 'Fel boll träffad först (röd istället för färgad boll)';
         } else if (state.targetType === 'COLOR_ORDER' && firstHit.colorName !== expectedColor) {
           foul = true;
-          foulPoints = Math.max(4, expectedVal, firstHit.value, maxPottedVal);
-          foulReason = `Träffade ${getBallDisplayName(firstHit)} först när målet var ${COLOR_DEFS[expectedColor].name.toLowerCase()}`;
+          foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
+          foulReason = `Fel boll träffad först (${getBallDisplayName(firstHit)} istället för ${COLOR_DEFS[expectedColor].name.toLowerCase()})`;
         }
 
-        // 4. Fel boll sänkt
+        // d) Fel boll sänkt (om inte redan foul)
         if (!foul && pottedNonCue.length > 0) {
           if (state.targetType === 'RED') {
             const wrong = pottedNonCue.find(b => b.type !== 'red');
             if (wrong) {
               foul = true;
-              foulPoints = Math.max(4, maxPottedVal);
-              foulReason = `Sänkte ${getBallDisplayName(wrong)} när målet var röd`;
+              foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
+              foulReason = `Fel boll sänkt (${getBallDisplayName(wrong)} när målet var röd)`;
             }
           } else if (state.targetType === 'ANY_COLOR') {
-            if (pottedNonCue.some(b => b.type === 'red')) {
+            const redPotted = pottedNonCue.find(b => b.type === 'red');
+            if (redPotted) {
               foul = true;
-              foulPoints = Math.max(4, maxPottedVal);
-              foulReason = 'Sänkte en röd boll när målet var valfri färgad boll';
+              foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
+              foulReason = 'Röd boll sänkt när målet var valfri färgad boll';
             } else if (pottedNonCue.length > 1) {
               foul = true;
-              foulPoints = Math.max(4, maxPottedVal);
+              foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
               foulReason = 'Fler än en färgad boll sänktes samtidigt';
             } else if (pottedNonCue[0].colorName !== firstHit.colorName) {
               foul = true;
-              foulPoints = Math.max(4, pottedNonCue[0].value, firstHit.value);
-              foulReason = `Sänkte ${getBallDisplayName(pottedNonCue[0])} istället för den boll som träffades först`;
+              foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, pottedNonCue[0].value));
+              foulReason = `Fel boll sänkt (${getBallDisplayName(pottedNonCue[0])} istället för den boll som träffades först)`;
             }
           } else if (state.targetType === 'COLOR_ORDER') {
             const wrong = pottedNonCue.find(b => b.colorName !== expectedColor);
             if (wrong) {
               foul = true;
-              foulPoints = Math.max(4, expectedVal, maxPottedVal);
-              foulReason = `Sänkte ${getBallDisplayName(wrong)} när målet var ${COLOR_DEFS[expectedColor].name.toLowerCase()}`;
+              foulPoints = Math.min(7, Math.max(4, valueOfBallOn, firstHit.value, maxValueOfPotted));
+              foulReason = `Fel boll sänkt (${getBallDisplayName(wrong)} istället för ${COLOR_DEFS[expectedColor].name.toLowerCase()})`;
             }
           }
         }
@@ -877,12 +881,18 @@
           state.scores[opponent] += foulPoints;
           state.currentBreak = 0;
 
-          // Återplacera eventuella sänkta färgade bollar (röda stannar nere)
+          // Färgade bollar återplaceras vid foul, röda stannar i fickan
           for (const pb of pottedNonCue) {
             if (pb.type === 'color') respotColorBall(pb);
           }
 
-          showToast(`FOUL (+${foulPoints}p till ${opponent === 'player' ? 'dig' : 'AI'}): ${foulReason}.`, 'foul');
+          showToast(`FOUL (${foulPoints}p): ${foulReason}. ${opponent === 'player' ? 'DU' : 'AI'} får ${foulPoints} poäng.`, 'foul');
+
+          // Om finalfoul på svart (inga andra bollar kvar): avsluta partiet
+          if (state.targetType === 'COLOR_ORDER' && expectedColor === 'black') {
+            finishGame();
+            return;
+          }
 
           state.turn = opponent;
           if (countRedsRemaining() > 0) {
@@ -900,7 +910,7 @@
             cueBall.potted = false;
             cueBall.falling = false;
             cueBall.vx = 0; cueBall.vz = 0;
-            cueBall.x = 0; cueBall.z = BAULK_Z - 0.1; cueBall.y = BALL_RADIUS;
+            cueBall.x = 0; cueBall.z = BAULK_Z - 0.12; cueBall.y = BALL_RADIUS;
             cueBall.mesh.visible = true;
             cueBall.mesh.position.set(cueBall.x, BALL_RADIUS, cueBall.z);
             if (state.turn === 'player') {
@@ -908,7 +918,7 @@
               document.getElementById('ball-in-hand-banner').classList.remove('hidden');
             } else {
               state.phase = 'ai_thinking';
-              setTimeout(runAITurn, 950);
+              setTimeout(runAITurn, 900);
             }
           } else {
             nextTurnPhase();
@@ -917,25 +927,29 @@
           return;
         }
 
-        // LAGLIG STÖT UTAN SÄNKNING
+        // LAGLIG STÖT UTAN SÄNKNING -> BYT TUR
         if (pottedNonCue.length === 0) {
           state.currentBreak = 0;
           state.turn = opponent;
-          state.targetType = countRedsRemaining() > 0 ? 'RED' : 'COLOR_ORDER';
+          if (countRedsRemaining() > 0) {
+            state.targetType = 'RED';
+          } else {
+            state.targetType = 'COLOR_ORDER';
+          }
           nextTurnPhase();
           updateHUD();
           return;
         }
 
-        // LAGLIG SÄNKNING!
-        const actor = current === 'player' ? 'Sänkte' : 'AI sänkte';
+        // LAGLIG SÄNKNING
+        const who = current === 'player' ? 'Du sänkte' : 'AI sänkte';
         if (state.targetType === 'RED') {
-          const pts = pottedNonCue.length;
+          const pts = pottedNonCue.length; // 1 poäng per sänkt röd boll
           state.scores[current] += pts;
           state.currentBreak += pts;
           if (current === 'player' && state.currentBreak > state.highBreak) state.highBreak = state.currentBreak;
           state.targetType = 'ANY_COLOR';
-          showToast(`${actor} ${pts > 1 ? pts + ' röda' : 'Röd'} (+${pts}) – Välj nu valfri färgad boll!`, 'good');
+          showToast(`${who} ${pts > 1 ? pts + ' röda' : 'röd boll'} (+${pts}) – Välj nu valfri färgad boll!`, 'good');
           nextTurnPhase();
         } else if (state.targetType === 'ANY_COLOR') {
           const pb = pottedNonCue[0];
@@ -947,11 +961,11 @@
 
           if (countRedsRemaining() > 0) {
             state.targetType = 'RED';
-            showToast(`${actor} ${COLOR_DEFS[pb.colorName].name} (+${pts}) – Nästa: RÖD BOLL`, 'good');
+            showToast(`${who} ${COLOR_DEFS[pb.colorName].name} (+${pts}) – Nästa mål: RÖD BOLL`, 'good');
           } else {
             state.targetType = 'COLOR_ORDER';
             state.nextColorIndex = 0;
-            showToast(`${actor} ${COLOR_DEFS[pb.colorName].name} (+${pts}) – Färgrensning: GUL (2)`, 'good');
+            showToast(`${who} ${COLOR_DEFS[pb.colorName].name} (+${pts}) – Färgrensning: GUL (2)`, 'good');
           }
           nextTurnPhase();
         } else if (state.targetType === 'COLOR_ORDER') {
@@ -967,7 +981,7 @@
             return;
           }
           const nextC = COLOR_ORDER[state.nextColorIndex];
-          showToast(`${actor} ${COLOR_DEFS[pb.colorName].name} (+${pts}) – Nästa: ${COLOR_DEFS[nextC].name} (${COLOR_DEFS[nextC].value})`, 'good');
+          showToast(`${who} ${COLOR_DEFS[pb.colorName].name} (+${pts}) – Nästa mål: ${COLOR_DEFS[nextC].name} (${COLOR_DEFS[nextC].value})`, 'good');
           nextTurnPhase();
         }
         updateHUD();
@@ -978,7 +992,7 @@
           state.phase = 'aiming';
         } else {
           state.phase = 'ai_thinking';
-          setTimeout(runAITurn, 900);
+          setTimeout(runAITurn, 950);
         }
       }
 
@@ -987,73 +1001,70 @@
         updateHUD();
         const modal = document.getElementById('gameover-modal');
         const title = document.getElementById('gameover-title');
-        const sum = document.getElementById('gameover-summary');
-        if (state.scores.player > state.scores.ai) title.textContent = 'Du vann partiet! 🏆';
-        else if (state.scores.ai > state.scores.player) title.textContent = 'AI vann partiet';
+        const summary = document.getElementById('gameover-summary');
+        const p = state.scores.player;
+        const a = state.scores.ai;
+        if (p > a) title.textContent = 'Grattis, du vann!';
+        else if (a > p) title.textContent = 'AI vann partiet!';
         else title.textContent = 'Oavgjort!';
-        sum.textContent = `Slutresultat: Spelare ${state.scores.player} – ${state.scores.ai} AI. Ditt högsta break: ${state.highBreak}.`;
+        summary.textContent = `Slutställning: DU ${p} – AI ${a}. Ditt högsta break: ${state.highBreak}.`;
         modal.classList.remove('hidden');
       }
 
       // ============================================================
-      // 9. AI-MOTSTÅNDARE (GHOST-BALL & SVÅRIGHETSGRADER)
+      // 9. AI-MOTSTÅNDARE (GHOST-BALL GEOMETRI)
       // ============================================================
       function runAITurn() {
-        if (state.phase !== 'ai_thinking' || !cueBall || cueBall.potted) return;
-        const legalTargets = balls.filter(b => isBallLegalTarget(b));
-        if (legalTargets.length === 0) return;
+        if (state.phase !== 'ai_thinking' || state.turn !== 'ai') return;
+        const targets = balls.filter(b => isBallLegalTarget(b));
+        if (targets.length === 0) { finishGame(); return; }
 
         let bestShot = null;
-        let bestScore = -9999;
+        let bestScore = -Infinity;
 
-        for (const target of legalTargets) {
-          for (const pocket of POCKETS) {
-            const toPocketX = pocket.x - target.x;
-            const toPocketZ = pocket.z - target.z;
-            const distTP = Math.hypot(toPocketX, toPocketZ);
-            if (distTP < 0.01) continue;
-            const dirX = toPocketX / distTP;
-            const dirZ = toPocketZ / distTP;
+        for (const t of targets) {
+          for (const p of POCKETS) {
+            const toPocketX = p.x - t.x;
+            const toPocketZ = p.z - t.z;
+            const dTP = Math.hypot(toPocketX, toPocketZ);
+            if (dTP < 0.05) continue;
 
             // Ghost ball position bakom målbollen
-            const ghostX = target.x - dirX * (BALL_RADIUS * 2);
-            const ghostZ = target.z - dirZ * (BALL_RADIUS * 2);
+            const gx = t.x - (toPocketX / dTP) * (BALL_RADIUS * 2);
+            const gz = t.z - (toPocketZ / dTP) * (BALL_RADIUS * 2);
+            const dx = gx - cueBall.x;
+            const dz = gz - cueBall.z;
+            const dCG = Math.hypot(dx, dz);
+            if (dCG < 0.05) continue;
 
-            const toGhostX = ghostX - cueBall.x;
-            const toGhostZ = ghostZ - cueBall.z;
-            const distCG = Math.hypot(toGhostX, toGhostZ);
-            if (distCG < 0.02) continue;
+            // Cut-vinkel (rakare stöt = högre poäng)
+            const dot = (dx * toPocketX + dz * toPocketZ) / (dCG * dTP);
+            if (dot < 0.22) continue;
 
-            const dot = (toGhostX / distCG) * dirX + (toGhostZ / distCG) * dirZ;
-            if (dot < 0.12) continue; // För snäv skärningsvinkel
-
-            const score = dot * 120 - distCG * 22 - distTP * 18 + target.value * 4;
+            const score = dot * 10 - dCG * 0.8 - dTP * 0.5 + (t.value * 0.2);
             if (score > bestScore) {
               bestScore = score;
-              bestShot = {
-                angle: Math.atan2(toGhostX, toGhostZ),
-                power: Math.min(0.88, Math.max(0.38, (distCG + distTP) * 0.23))
-              };
+              bestShot = { angle: Math.atan2(dx, dz), power: Math.min(0.88, Math.max(0.38, 0.35 + dCG * 0.22)) };
             }
           }
         }
 
-        // Fallback: sikta rakt på närmaste lagliga boll
         if (!bestShot) {
-          const t = legalTargets[0];
-          bestShot = { angle: Math.atan2(t.x - cueBall.x, t.z - cueBall.z), power: 0.45 };
+          const fallback = targets[0];
+          bestShot = { angle: Math.atan2(fallback.x - cueBall.x, fallback.z - cueBall.z), power: 0.55 };
         }
 
-        // Lägg till felmarginal beroende på svårighetsgrad
-        const jitter = state.aiDifficulty === 'easy' ? 0.095 : state.aiDifficulty === 'medium' ? 0.038 : 0.009;
-        state.aimAngle = bestShot.angle + (Math.random() - 0.5) * jitter;
-        state.spinX = 0;
-        state.spinY = 0;
+        // Lägg på svårighetsgradsbaserad spridning
+        let spread = 0.025;
+        if (state.aiDifficulty === 'easy') spread = 0.085;
+        if (state.aiDifficulty === 'hard') spread = 0.008;
+        state.aimAngle = bestShot.angle + (Math.random() - 0.5) * spread;
+        state.spinX = 0; state.spinY = 0;
         triggerShot(bestShot.power);
       }
 
       // ============================================================
-      // 10. STÖT, KONTROLLER, SIKTHJÄLPLINJE & KAMERA
+      // 10. STÖT-ANIMATION & SIKTHJÄLPLINJE
       // ============================================================
       function triggerShot(power) {
         if (!cueBall || cueBall.potted) return;
@@ -1069,156 +1080,38 @@
         triggerShot(state.power);
       };
 
-      window.toggleGuide = () => {
-        state.showGuide = !state.showGuide;
-        const btn = document.getElementById('btn-guide');
-        if (btn) btn.textContent = state.showGuide ? 'Laser: PÅ' : 'Laser: AV';
-      };
-
-      window.setCameraMode = (mode) => {
-        state.cameraMode = mode;
-        ['player', 'top', 'dynamic'].forEach(m => {
-          const el = document.getElementById('cam-' + m);
-          if (!el) return;
-          el.className = m === mode
-            ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition'
-            : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition';
-        });
-      };
-
-      window.resetSpin = () => {
-        state.spinX = 0;
-        state.spinY = 0;
-        updateSpinDotUI();
-      };
-
-      function updateSpinDotUI() {
-        const dot = document.getElementById('spin-dot');
-        if (!dot) return;
-        dot.style.left = (50 + state.spinX * 36) + '%';
-        dot.style.top = (50 - state.spinY * 36) + '%';
-      }
-
-      // Spinn-platta interaktion
-      const spinPad = document.getElementById('spin-pad');
-      let spinDragging = false;
-      function applySpinFromEvent(e) {
-        const rect = spinPad.getBoundingClientRect();
-        const cx = e.touches ? e.touches[0].clientX : e.clientX;
-        const cy = e.touches ? e.touches[0].clientY : e.clientY;
-        let nx = (cx - (rect.left + rect.width / 2)) / (rect.width / 2);
-        let ny = -((cy - (rect.top + rect.height / 2)) / (rect.height / 2));
-        const len = Math.hypot(nx, ny);
-        if (len > 1) { nx /= len; ny /= len; }
-        state.spinX = nx;
-        state.spinY = ny;
-        updateSpinDotUI();
-      }
-      spinPad.addEventListener('mousedown', (e) => { spinDragging = true; applySpinFromEvent(e); });
-      spinPad.addEventListener('touchstart', (e) => { spinDragging = true; applySpinFromEvent(e); }, { passive: false });
-      window.addEventListener('mousemove', (e) => { if (spinDragging) applySpinFromEvent(e); });
-      window.addEventListener('touchmove', (e) => { if (spinDragging) applySpinFromEvent(e); }, { passive: false });
-      window.addEventListener('mouseup', () => spinDragging = false);
-      window.addEventListener('touchend', () => spinDragging = false);
-
-      // Kraftreglage
-      const powerSlider = document.getElementById('power-slider');
-      powerSlider.addEventListener('input', () => {
-        state.power = parseInt(powerSlider.value, 10) / 100;
-        document.getElementById('power-label').textContent = powerSlider.value + '%';
-      });
-
-      // Sikta med mus/touch-drag & placera köboll i D-zonen
-      let isDragging = false;
-      let lastX = 0, lastY = 0;
-      renderer.domElement.addEventListener('pointerdown', (e) => {
-        if (state.phase === 'ball_in_hand') {
-          const rect = renderer.domElement.getBoundingClientRect();
-          const ndc = new THREE.Vector2(
-            ((e.clientX - rect.left) / rect.width) * 2 - 1,
-            -((e.clientY - rect.top) / rect.height) * 2 + 1
-          );
-          raycaster.setFromCamera(ndc, camera);
-          const hit = new THREE.Vector3();
-          if (raycaster.ray.intersectPlane(tablePlane, hit)) {
-            let nx = hit.x;
-            let nz = Math.min(BAULK_Z, hit.z);
-            const dx = nx, dz = nz - BAULK_Z;
-            const d = Math.hypot(dx, dz);
-            if (d > D_RADIUS - BALL_RADIUS) {
-              nx = (dx / d) * (D_RADIUS - BALL_RADIUS);
-              nz = BAULK_Z + (dz / d) * (D_RADIUS - BALL_RADIUS);
-            }
-            if (isSpotClear(nx, nz, cueBall)) {
-              cueBall.x = nx; cueBall.z = nz;
-              cueBall.mesh.position.set(nx, BALL_RADIUS, nz);
-              state.phase = 'aiming';
-              document.getElementById('ball-in-hand-banner').classList.add('hidden');
-              updateHUD();
-            }
-          }
-          return;
-        }
-        isDragging = true;
-        lastX = e.clientX;
-        lastY = e.clientY;
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!isDragging || spinDragging) return;
-        const dx = e.clientX - lastX;
-        const dy = e.clientY - lastY;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        if (state.cameraMode === 'dynamic') {
-          state.freeYaw -= dx * 0.006;
-          state.freePitch = Math.max(0.25, Math.min(1.45, state.freePitch + dy * 0.005));
-        } else if (state.turn === 'player' && state.phase === 'aiming') {
-          state.aimAngle -= dx * 0.0055;
-        }
-      });
-      window.addEventListener('pointerup', () => isDragging = false);
-
-      // Knappar för finjustering
-      const keys = {};
-      window.addEventListener('keydown', (e) => {
-        keys[e.code] = true;
-        if (e.code === 'Space' && state.turn === 'player' && state.phase === 'aiming') {
-          e.preventDefault();
-          triggerShot(state.power);
-        }
-      });
-      window.addEventListener('keyup', (e) => keys[e.code] = false);
-      document.getElementById('btn-aim-left').addEventListener('click', () => { state.aimAngle += 0.035; });
-      document.getElementById('btn-aim-right').addEventListener('click', () => { state.aimAngle -= 0.035; });
-
-      // Uppdatera laser & ghost-ball
       function updateGuideLine() {
-        if (!state.showGuide || !cueBall || cueBall.potted || (state.phase !== 'aiming' && state.phase !== 'ai_thinking')) {
+        const show = state.showGuide && state.phase === 'aiming' && state.turn === 'player' && cueBall && !cueBall.potted;
+        if (!show) {
           guideLine.visible = false;
           ghostMesh.visible = false;
+          targetGuideLine.visible = false;
           return;
         }
         const dirX = Math.sin(state.aimAngle);
         const dirZ = Math.cos(state.aimAngle);
-        let minT = 3.2;
+        let closestT = 2.6;
         let hitBall = null;
 
         for (const b of balls) {
-          if (b === cueBall || b.potted) continue;
+          if (b.type === 'cue' || b.potted) continue;
           const ox = b.x - cueBall.x;
           const oz = b.z - cueBall.z;
           const proj = ox * dirX + oz * dirZ;
           if (proj <= 0) continue;
           const perpSq = (ox * ox + oz * oz) - proj * proj;
-          const radSum = BALL_RADIUS * 2;
-          if (perpSq < radSum * radSum) {
-            const t = proj - Math.sqrt(radSum * radSum - perpSq);
-            if (t > 0 && t < minT) { minT = t; hitBall = b; }
+          const rSum = BALL_RADIUS * 2;
+          if (perpSq < rSum * rSum) {
+            const tHit = proj - Math.sqrt(rSum * rSum - perpSq);
+            if (tHit > 0 && tHit < closestT) {
+              closestT = tHit;
+              hitBall = b;
+            }
           }
         }
 
-        const endX = cueBall.x + dirX * minT;
-        const endZ = cueBall.z + dirZ * minT;
+        const endX = cueBall.x + dirX * closestT;
+        const endZ = cueBall.z + dirZ * closestT;
         guideLine.geometry.setFromPoints([
           new THREE.Vector3(cueBall.x, BALL_RADIUS, cueBall.z),
           new THREE.Vector3(endX, BALL_RADIUS, endZ)
@@ -1229,14 +1122,217 @@
         if (hitBall) {
           ghostMesh.position.set(endX, BALL_RADIUS, endZ);
           ghostMesh.visible = true;
-          ghostMesh.material.color.setHex(isBallLegalTarget(hitBall) ? 0x34d399 : 0xf87171);
+          const nx = (hitBall.x - endX);
+          const nz = (hitBall.z - endZ);
+          const nl = Math.hypot(nx, nz) || 1;
+          targetGuideLine.geometry.setFromPoints([
+            new THREE.Vector3(hitBall.x, BALL_RADIUS, hitBall.z),
+            new THREE.Vector3(hitBall.x + (nx / nl) * 0.45, BALL_RADIUS, hitBall.z + (nz / nl) * 0.45)
+          ]);
+          targetGuideLine.visible = true;
         } else {
           ghostMesh.visible = false;
+          targetGuideLine.visible = false;
         }
       }
 
       // ============================================================
-      // 11. HUVUDLOOP & RESPONSIVITET
+      // 11. KONTROLLER, KAMERA & INTERAKTION
+      // ============================================================
+      window.setCameraMode = (mode) => {
+        state.cameraMode = mode;
+        ['player', 'top', 'free'].forEach(m => {
+          const btn = document.getElementById('cam-' + m);
+          if (btn) {
+            btn.className = m === mode
+              ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition'
+              : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition';
+          }
+          const mobBtn = document.getElementById('cam-' + m + '-mob');
+          if (mobBtn) {
+            mobBtn.className = m === mode
+              ? 'glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600/80 text-white'
+              : 'glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-200';
+          }
+        });
+      };
+
+      window.cycleCameraMode = () => {
+        const order = ['player', 'free', 'top'];
+        const next = order[(order.indexOf(state.cameraMode) + 1) % order.length];
+        window.setCameraMode(next);
+        const labels = { player: 'Kamera: Sikte (Kö)', free: 'Kamera: Fri kamera (Gå runt)', top: 'Kamera: Översikt' };
+        showToast(labels[next], 'info');
+      };
+
+      window.zoomCamera = (delta) => {
+        if (state.cameraMode === 'free') {
+          state.freeDist = Math.max(1.4, Math.min(8.5, state.freeDist + delta));
+        } else if (state.cameraMode === 'player') {
+          state.playerCamDist = Math.max(0.75, Math.min(4.2, state.playerCamDist + delta * 0.65));
+        } else if (state.cameraMode === 'top') {
+          state.freeDist = Math.max(2.5, Math.min(7.5, state.freeDist + delta));
+        }
+      };
+
+      window.toggleGuide = () => {
+        state.showGuide = !state.showGuide;
+        const btn = document.getElementById('btn-guide');
+        if (btn) btn.textContent = 'Sikte: ' + (state.showGuide ? 'PÅ' : 'AV');
+      };
+
+      window.resetSpin = () => { state.spinX = 0; state.spinY = 0; updateSpinDotUI(); };
+      function updateSpinDotUI() {
+        const dot = document.getElementById('spin-dot');
+        dot.style.left = `${50 + state.spinX * 38}%`;
+        dot.style.top = `${50 - state.spinY * 38}%`;
+      }
+
+      const spinPad = document.getElementById('spin-pad');
+      let draggingSpin = false;
+      function handleSpinMove(clientX, clientY) {
+        const rect = spinPad.getBoundingClientRect();
+        let x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        let y = -(((clientY - rect.top) / rect.height) * 2 - 1);
+        const len = Math.hypot(x, y);
+        if (len > 1) { x /= len; y /= len; }
+        state.spinX = x; state.spinY = y;
+        updateSpinDotUI();
+      }
+      spinPad.addEventListener('pointerdown', e => { draggingSpin = true; handleSpinMove(e.clientX, e.clientY); });
+      window.addEventListener('pointermove', e => { if (draggingSpin) handleSpinMove(e.clientX, e.clientY); });
+      window.addEventListener('pointerup', () => { draggingSpin = false; });
+
+      document.getElementById('power-slider').addEventListener('input', e => {
+        state.power = e.target.value / 100;
+        document.getElementById('power-label').textContent = `${e.target.value}%`;
+      });
+
+      let aimLeftHeld = false, aimRightHeld = false;
+      const bLeft = document.getElementById('btn-aim-left');
+      const bRight = document.getElementById('btn-aim-right');
+      bLeft.addEventListener('pointerdown', () => aimLeftHeld = true);
+      bRight.addEventListener('pointerdown', () => aimRightHeld = true);
+      window.addEventListener('pointerup', () => { aimLeftHeld = false; aimRightHeld = false; });
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') aimLeftHeld = true;
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') aimRightHeld = true;
+        if (e.key.toLowerCase() === 'c') window.cycleCameraMode();
+        if (e.code === 'Space') { e.preventDefault(); window.onShootClick(); }
+      });
+      window.addEventListener('keyup', e => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') aimLeftHeld = false;
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') aimRightHeld = false;
+      });
+
+      // Hindra kontextmeny vid högerklicksdrag på bordet
+      renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+      // Mushjuls-zoom i alla kameralägen
+      renderer.domElement.addEventListener('wheel', e => {
+        e.preventDefault();
+        window.zoomCamera(e.deltaY * 0.0025);
+      }, { passive: false });
+
+      // Pinch-zoom för touch (2 fingrar)
+      let lastPinchDist = null;
+      renderer.domElement.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          lastPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && lastPinchDist !== null) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const diff = lastPinchDist - dist;
+          window.zoomCamera(diff * 0.012);
+          lastPinchDist = dist;
+        }
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchend', () => { lastPinchDist = null; }, { passive: true });
+
+      // Mus/Touch-drag på 3D-canvas (sikte, frikamera, högerklicks-orbit eller ball-in-hand)
+      let isDraggingCanvas = false, dragButton = 0, lastX = 0, lastY = 0;
+      renderer.domElement.addEventListener('pointerdown', e => {
+        ensureAudio();
+        if (state.phase === 'ball_in_hand' && state.turn === 'player' && e.button === 0) {
+          const mouse = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+          raycaster.setFromCamera(mouse, camera);
+          const pt = new THREE.Vector3();
+          if (raycaster.ray.intersectPlane(tablePlane, pt)) {
+            let nx = pt.x, nz = Math.min(BAULK_Z, pt.z);
+            const distFromD = Math.hypot(nx, nz - BAULK_Z);
+            if (distFromD > D_RADIUS) {
+              nx = (nx / distFromD) * D_RADIUS;
+              nz = BAULK_Z + ((nz - BAULK_Z) / distFromD) * D_RADIUS;
+            }
+            if (!isSpotOccupied(nx, nz, cueBall)) {
+              cueBall.x = nx; cueBall.z = nz; cueBall.mesh.position.set(nx, BALL_RADIUS, nz);
+              state.phase = 'aiming';
+              document.getElementById('ball-in-hand-banner').classList.add('hidden');
+              updateHUD();
+            }
+          }
+          return;
+        }
+        isDraggingCanvas = true;
+        dragButton = e.button;
+        lastX = e.clientX; lastY = e.clientY;
+        // Högerklicksdrag växlar snabbt till fri kamera så du kan gå runt bordet direkt
+        if (e.button === 2 && state.cameraMode !== 'free') {
+          window.setCameraMode('free');
+        }
+      });
+      window.addEventListener('pointermove', e => {
+        if (!isDraggingCanvas || lastPinchDist !== null) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        if (state.cameraMode === 'free' || dragButton === 2) {
+          state.freeYaw -= dx * 0.0065;
+          state.freePitch = Math.max(0.16, Math.min(1.45, state.freePitch + dy * 0.006));
+        } else if (state.turn === 'player' && state.phase === 'aiming') {
+          state.aimAngle -= dx * 0.0045;
+        }
+      });
+      window.addEventListener('pointerup', () => { isDraggingCanvas = false; });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function updateCamera() {
+        if (state.cameraMode === 'top') {
+          camera.position.set(0, Math.max(3.6, state.freeDist + 0.8), 0.01);
+          camera.lookAt(0, 0, 0);
+        } else if (state.cameraMode === 'free') {
+          camera.position.set(
+            Math.sin(state.freeYaw) * Math.cos(state.freePitch) * state.freeDist,
+            Math.sin(state.freePitch) * state.freeDist,
+            Math.cos(state.freeYaw) * Math.cos(state.freePitch) * state.freeDist
+          );
+          camera.lookAt(0, 0, 0);
+        } else if (cueBall) {
+          const dist = state.playerCamDist;
+          const height = 0.42 + (dist * 0.22);
+          const camX = cueBall.x - Math.sin(state.aimAngle) * dist;
+          const camZ = cueBall.z - Math.cos(state.aimAngle) * dist;
+          camera.position.lerp(new THREE.Vector3(camX, height, camZ), 0.14);
+          camera.lookAt(cueBall.x + Math.sin(state.aimAngle) * 0.65, 0.02, cueBall.z + Math.cos(state.aimAngle) * 0.65);
+        }
+      }
+
+      // ============================================================
+      // 12. HUVUDLOOP
       // ============================================================
       let lastTime = performance.now();
       function animate(now) {
@@ -1244,90 +1340,51 @@
         const dt = Math.min(0.033, (now - lastTime) / 1000);
         lastTime = now;
 
-        // Tangentbordssikte
-        if (state.turn === 'player' && state.phase === 'aiming') {
-          if (keys['ArrowLeft'] || keys['KeyA']) state.aimAngle += dt * 1.45;
-          if (keys['ArrowRight'] || keys['KeyD']) state.aimAngle -= dt * 1.45;
+        if (state.phase === 'aiming' && state.turn === 'player') {
+          if (aimLeftHeld) state.aimAngle += dt * 1.15;
+          if (aimRightHeld) state.aimAngle -= dt * 1.15;
         }
 
-        // Kö-animation före stöt
         if (state.phase === 'animating_shot' && state.pendingShot) {
-          state.shotAnimProgress += dt * 4.5;
-          if (state.shotAnimProgress < 0.65) {
-            state.cuePullback = Math.sin((state.shotAnimProgress / 0.65) * Math.PI * 0.5) * (0.14 + state.pendingShot.power * 0.16);
+          state.shotAnimProgress += dt * 3.8;
+          if (state.shotAnimProgress < 0.6) {
+            state.cuePullback = (state.shotAnimProgress / 0.6) * state.pendingShot.power * 0.42;
           } else {
+            state.cuePullback = 0;
             const p = state.pendingShot.power;
             cueBall.vx = Math.sin(state.aimAngle) * p * MAX_SHOT_SPEED;
             cueBall.vz = Math.cos(state.aimAngle) * p * MAX_SHOT_SPEED;
-            cueBall.spinX = state.spinX;
-            cueBall.spinY = state.spinY;
+            cueBall.spinX = state.spinX * p * 1.5;
+            cueBall.spinY = state.spinY * p * 1.5;
             playCueHitSound(p);
             state.pendingShot = null;
-            state.cuePullback = 0;
             state.phase = 'rolling';
+            updateHUD();
           }
         }
 
-        // Fysiksteg
         if (state.phase === 'rolling') {
           const moving = stepPhysics(dt);
           if (!moving) resolveShot();
         }
 
-        // Uppdatera köposition
-        if (cueBall && !cueBall.potted && (state.phase === 'aiming' || state.phase === 'animating_shot')) {
-          cueGroup.visible = true;
-          cueGroup.position.set(cueBall.x, BALL_RADIUS + 0.015, cueBall.z);
+        // Kö-positionering
+        const showCue = (state.phase === 'aiming' || state.phase === 'animating_shot') && cueBall && !cueBall.potted;
+        cueGroup.visible = showCue;
+        if (showCue) {
+          cueGroup.position.set(
+            cueBall.x - Math.sin(state.aimAngle) * state.cuePullback,
+            BALL_RADIUS + 0.012,
+            cueBall.z - Math.cos(state.aimAngle) * state.cuePullback
+          );
           cueGroup.rotation.y = state.aimAngle;
-          cueGroup.position.x -= Math.sin(state.aimAngle) * state.cuePullback;
-          cueGroup.position.z -= Math.cos(state.aimAngle) * state.cuePullback;
-        } else {
-          cueGroup.visible = false;
+          cueGroup.rotation.x = -0.05;
         }
 
         updateGuideLine();
-
-        // Kamerauppdatering
-        const desiredPos = new THREE.Vector3();
-        const desiredLook = new THREE.Vector3(0, 0.05, 0);
-        if (state.cameraMode === 'top') {
-          desiredPos.set(0, 4.65, -0.05);
-          desiredLook.set(0, 0, 0);
-        } else if (state.cameraMode === 'dynamic') {
-          desiredPos.set(
-            Math.sin(state.freeYaw) * Math.cos(state.freePitch) * state.freeDist,
-            Math.sin(state.freePitch) * state.freeDist,
-            Math.cos(state.freeYaw) * Math.cos(state.freePitch) * state.freeDist
-          );
-          desiredLook.set(0, 0.05, 0);
-        } else {
-          // Bakom köboll
-          if (cueBall && !cueBall.potted) {
-            desiredPos.set(
-              cueBall.x - Math.sin(state.aimAngle) * 1.15,
-              0.66,
-              cueBall.z - Math.cos(state.aimAngle) * 1.15
-            );
-            desiredLook.set(
-              cueBall.x + Math.sin(state.aimAngle) * 0.9,
-              0.04,
-              cueBall.z + Math.cos(state.aimAngle) * 0.9
-            );
-          } else {
-            desiredPos.set(0, 1.8, -2.5);
-          }
-        }
-        camera.position.lerp(desiredPos, 0.1);
-        camera.lookAt(desiredLook);
-
+        updateCamera();
         renderer.render(scene, camera);
       }
-
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
 
       window.setupNewGame = setupNewGame;
       window.onload = () => {
